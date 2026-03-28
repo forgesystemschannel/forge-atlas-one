@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Forge Floor — ForgeAtlasOne v3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700;800;900&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --black:#0a0804; --deep:#110e08; --coal:#1c1710; --iron:#2e2820;
+  --steel:#4a4035; --ash:#8a7e6e; --silver:#c4b89a;
+  --ember:#ff6b1a; --flame:#ff9240; --glow:#ffb347; --spark:#ffd166; --white:#f5ede0;
+  --green:#4caf7a; --blue:#7ba7f0; --violet:#b99ee0; --red:#f06060; --teal:#2dd4bf;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--black); color:var(--white);
+  font-family:'DM Mono',monospace; overflow-x:hidden; min-height:100vh;
+  background-image:
+    linear-gradient(rgba(255,107,26,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,107,26,.025) 1px,transparent 1px),
+    linear-gradient(rgba(255,107,26,.009) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,107,26,.009) 1px,transparent 1px);
+  background-size:80px 80px,80px 80px,16px 16px,16px 16px;
+}
+#embers{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.4;}
+
+/* ─── TOPBAR ─── */
+.topbar{
+  position:sticky;top:0;z-index:200;
+  background:rgba(10,8,4,.97); border-bottom:1px solid rgba(255,107,26,.1);
+  height:52px; display:flex; align-items:center; padding:0 36px; gap:12px;
+}
+.tb-logo{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:17px;
+  letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;}
+.tb-logo .em{color:var(--ember);}
+.tb-logo .dim{color:var(--steel);font-size:11px;font-weight:400;letter-spacing:.22em;margin-left:5px;}
+.tb-sep{width:1px;height:18px;background:var(--iron);flex-shrink:0;}
+.tb-date{font-size:10px;color:var(--steel);letter-spacing:.1em;flex:1;}
+.tb-sync-pill{
+  display:flex;align-items:center;gap:6px;padding:4px 10px;
+  border:1px solid var(--iron);font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--steel);
+}
+.sdot{width:5px;height:5px;border-radius:50%;background:var(--steel);}
+.sdot.live{background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 2s infinite;}
+.sdot.syncing{background:var(--ember);box-shadow:0 0 6px var(--ember);animation:pulse .8s infinite;}
+.tb-actions{display:flex;gap:6px;}
+.tbb{
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;
+  letter-spacing:.14em;text-transform:uppercase;padding:6px 13px;
+  border:1px solid var(--iron);background:none;color:var(--ash);cursor:pointer;transition:all .2s;
+}
+.tbb:hover{border-color:var(--ember);color:var(--ember);}
+.tbb.primary{background:var(--ember);color:var(--black);border-color:var(--ember);}
+.tbb.primary:hover{background:var(--flame);}
+.tbb.g{background:rgba(76,175,122,.1);color:var(--green);border-color:rgba(76,175,122,.3);}
+.tbb.g:hover{background:rgba(76,175,122,.2);}
+
+/* ─── PAGE ─── */
+.page{position:relative;z-index:1;padding:0 36px 80px;display:flex;flex-direction:column;gap:3px;}
+
+/* ─── HERO ─── */
+.hero{padding:44px 0 26px;display:grid;grid-template-columns:1fr auto;align-items:end;gap:24px;}
+.h-eyebrow{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--ember);margin-bottom:12px;}
+.h-title{font-family:'Barlow Condensed',sans-serif;font-weight:900;
+  font-size:clamp(54px,7vw,98px);line-height:.87;text-transform:uppercase;}
+.ht1{display:block;color:var(--white);}
+.ht2{display:block;color:transparent;-webkit-text-stroke:1.5px var(--ember);}
+.ht3{display:block;background:linear-gradient(90deg,var(--ember),var(--spark));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.h-sub{font-family:'Instrument Serif',serif;font-style:italic;font-size:14px;
+  line-height:1.75;color:var(--ash);margin-top:12px;max-width:400px;}
+.h-sub em{color:var(--flame);font-style:normal;}
+.h-stats{display:flex;flex-direction:column;gap:14px;align-items:flex-end;}
+.hstat-n{font-family:'Barlow Condensed',sans-serif;font-weight:900;
+  font-size:36px;color:var(--ember);line-height:1;}
+.hstat-l{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--steel);margin-top:2px;text-align:right;}
+
+/* ─── IDENTITY BAND ─── */
+.id-band{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:3px;}
+.id-cell{background:var(--coal);border:1px solid var(--iron);padding:14px 18px;position:relative;transition:border-color .2s;}
+.id-cell[data-e]:hover{border-color:rgba(255,107,26,.4);cursor:text;}
+.id-cell[data-e]:hover::after{content:'edit';position:absolute;top:8px;right:10px;
+  font-size:8px;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,107,26,.4);}
+.id-lbl{font-size:9px;letter-spacing:.28em;text-transform:uppercase;color:var(--steel);margin-bottom:5px;}
+.id-val{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:19px;
+  letter-spacing:.04em;text-transform:uppercase;color:var(--silver);outline:none;min-height:22px;}
+.id-val[contenteditable=true]{color:var(--white);border-bottom:1px dashed rgba(255,107,26,.5);}
+.id-val .hi{color:var(--ember);}
+.id-status{background:linear-gradient(135deg,rgba(255,107,26,.1),var(--coal));
+  border:1px solid rgba(255,107,26,.22);padding:14px 18px;
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:4px;}
+
+/* ─── SEC DIVIDER ─── */
+.secdiv{display:flex;align-items:center;gap:12px;padding:18px 0 6px;}
+.sdl{flex:1;height:1px;background:linear-gradient(to right,rgba(255,107,26,.35),transparent);}
+.sdl.r{background:linear-gradient(to left,rgba(255,107,26,.35),transparent);}
+.sdlbl{font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--ember);}
+
+/* ─── MACRO CARDS ─── */
+.macro-row{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;}
+.mc{background:var(--coal);border:1px solid var(--iron);padding:18px 20px;position:relative;overflow:hidden;transition:border-color .2s;}
+.mc:hover{border-color:rgba(255,107,26,.2);}
+.mc::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;transform:scaleX(0);transform-origin:left;transition:transform .3s;}
+.mc:hover::after{transform:scaleX(1);}
+.mc.kc::after{background:linear-gradient(to right,var(--ember),var(--spark));}
+.mc.pr::after{background:linear-gradient(to right,var(--blue),var(--violet));}
+.mc.ft::after{background:linear-gradient(to right,var(--green),#7ecf9e);}
+.mc.cb::after{background:linear-gradient(to right,var(--spark),var(--glow));}
+.mc-ico{font-size:14px;margin-bottom:8px;}
+.mc-lbl{font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--steel);margin-bottom:4px;}
+.mc-val{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:42px;line-height:1;outline:none;min-height:42px;}
+.mc.kc .mc-val{color:var(--ember);}
+.mc.pr .mc-val{color:var(--blue);}
+.mc.ft .mc-val{color:var(--green);}
+.mc.cb .mc-val{color:var(--spark);}
+.mc-unit{font-size:10px;color:var(--steel);margin-top:3px;}
+.mc-bar{height:2px;background:var(--iron);margin-top:13px;overflow:hidden;}
+.mc-fill{height:100%;width:0%;transition:width 1.5s cubic-bezier(.16,1,.3,1);}
+.mc.kc .mc-fill{background:linear-gradient(to right,var(--ember),var(--spark));}
+.mc.pr .mc-fill{background:linear-gradient(to right,var(--blue),var(--violet));}
+.mc.ft .mc-fill{background:linear-gradient(to right,var(--green),#7ecf9e);}
+.mc.cb .mc-fill{background:linear-gradient(to right,var(--spark),var(--glow));}
+.mc-log{font-size:9px;color:var(--steel);margin-top:5px;}
+
+/* ─── PANEL ─── */
+.panel{background:var(--coal);border:1px solid var(--iron);overflow:hidden;}
+.ph{display:flex;align-items:center;gap:10px;padding:12px 18px;
+  border-bottom:1px solid var(--iron);background:linear-gradient(to right,rgba(255,107,26,.04),transparent);}
+.ph-ico{font-size:16px;line-height:1;}
+.ph-title{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px;
+  letter-spacing:.07em;text-transform:uppercase;color:var(--silver);flex:1;}
+.ph-btn{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:10px;
+  letter-spacing:.13em;text-transform:uppercase;color:var(--steel);
+  padding:4px 9px;border:1px solid var(--iron);cursor:pointer;background:none;transition:all .2s;}
+.ph-btn:hover{color:var(--ember);border-color:var(--ember);}
+.pb{padding:16px 18px;}
+
+/* ─── CRYPTO CHART ─── */
+.chart-wrap{
+  background:var(--deep);border:1px solid var(--iron);
+  padding:14px 14px 6px;margin-bottom:14px;position:relative;
+}
+.chart-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.chart-name{font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--ember);}
+.chart-delta{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:16px;}
+.chart-delta.dn{color:var(--green);}  /* down = good for BF% */
+.chart-delta.up{color:var(--blue);}   /* up = good for muscle */
+.chart-delta.bad{color:var(--red);}
+.chart-delta.neu{color:var(--ash);}
+.chart-toggles{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;}
+.ctog{
+  font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+  padding:2px 8px;border:1px solid var(--iron);background:none;
+  cursor:pointer;transition:all .18s;color:var(--steel);
+}
+canvas.forge-chart{display:block;width:100%;}
+
+/* ─── FORMS ─── */
+.add-row{display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap;}
+.fi{background:var(--iron);border:1px solid var(--steel);color:var(--white);
+  font-family:'DM Mono',monospace;font-size:11px;padding:7px 10px;outline:none;
+  transition:border-color .2s;min-width:0;flex:1;}
+.fi:focus{border-color:var(--ember);}
+.fi::placeholder{color:var(--steel);}
+.fi.xs{width:56px;flex:none;}
+.fi.sm{width:68px;flex:none;}
+.fi.md{width:110px;flex:none;}
+.abtn{
+  font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:12px;
+  letter-spacing:.12em;text-transform:uppercase;
+  background:var(--ember);color:var(--black);border:none;
+  padding:7px 14px;cursor:pointer;transition:background .2s;flex-shrink:0;
+}
+.abtn:hover{background:var(--flame);}
+.abtn.ghost{background:var(--iron);color:var(--ash);border:1px solid var(--steel);}
+.abtn.ghost:hover{background:var(--steel);}
+
+/* ─── DATA LISTS ─── */
+.dlist{display:flex;flex-direction:column;gap:2px;max-height:190px;overflow-y:auto;}
+.dlist::-webkit-scrollbar{width:3px;}
+.dlist::-webkit-scrollbar-thumb{background:var(--ember);border-radius:2px;}
+.empty{font-size:11px;color:var(--steel);text-align:center;padding:16px;letter-spacing:.07em;}
+.th{display:grid;gap:6px;padding:4px 10px;
+  font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:var(--steel);
+  border-bottom:1px solid var(--iron);margin-bottom:3px;}
+
+.meal-row{display:grid;grid-template-columns:1fr 50px 48px 48px 20px;gap:6px;align-items:center;
+  padding:7px 10px;background:var(--deep);border:1px solid var(--iron);font-size:11px;}
+.meal-th{grid-template-columns:1fr 50px 48px 48px 20px;}
+.wo-row{display:grid;grid-template-columns:1fr 44px 38px 50px 20px;gap:6px;align-items:center;
+  padding:7px 10px;background:var(--deep);border:1px solid var(--iron);font-size:11px;}
+.wo-th{grid-template-columns:1fr 44px 38px 50px 20px;}
+.bh-row{display:grid;grid-template-columns:88px 54px 48px 54px 20px;gap:6px;align-items:center;
+  padding:7px 10px;background:var(--deep);border:1px solid var(--iron);font-size:10px;}
+.bh-th{grid-template-columns:88px 54px 48px 54px 20px;}
+
+.cn{color:var(--silver);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ck{color:var(--ember);text-align:right;}
+.cp{color:var(--blue);text-align:right;}
+.cc{color:var(--spark);text-align:right;}
+.cw{color:var(--white);text-align:right;}
+.cbf{color:var(--flame);text-align:right;}
+.clm{color:var(--blue);text-align:right;}
+.ca{color:var(--ash);text-align:right;}
+.delbtn{background:none;border:none;color:var(--steel);cursor:pointer;font-size:12px;transition:color .2s;padding:0;}
+.delbtn:hover{color:var(--ember);}
+
+.meal-tots{display:grid;grid-template-columns:1fr 50px 48px 48px 20px;gap:6px;align-items:center;
+  padding:7px 10px;margin-top:3px;border-top:1px solid var(--iron);background:rgba(255,107,26,.04);}
+.tots-lbl{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--steel);}
+.wo-vol{display:flex;justify-content:space-between;align-items:center;
+  padding:7px 10px;margin-top:3px;border-top:1px solid var(--iron);}
+.vo-num{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px;color:var(--ember);}
+
+/* ─── SCHEDULE ─── */
+.sched-item{display:flex;align-items:center;gap:10px;padding:9px 12px;
+  background:var(--deep);border:1px solid var(--iron);margin-bottom:2px;transition:border-color .2s;}
+.sched-item:hover{border-color:rgba(255,107,26,.2);}
+.schk{width:16px;height:16px;border:1.5px solid var(--steel);display:flex;align-items:center;
+  justify-content:center;cursor:pointer;flex-shrink:0;transition:all .2s;font-size:10px;color:var(--green);}
+.schk:hover{border-color:var(--green);}
+.sched-item.done .schk{background:var(--green);border-color:var(--green);color:var(--black);}
+.sched-item.done .sn{text-decoration:line-through;color:var(--steel);}
+.sn{font-size:12px;color:var(--silver);flex:1;}
+.sday{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);flex-shrink:0;}
+.stype{font-size:9px;padding:2px 6px;border:1px solid var(--iron);color:var(--ash);flex-shrink:0;}
+
+/* ─── BODY STATS ─── */
+.bsgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:12px;}
+.bs{background:var(--deep);border:1px solid var(--iron);padding:14px 10px;text-align:center;}
+.bs-num{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:32px;line-height:1;
+  outline:none;min-height:32px;}
+.bs-num[contenteditable=true]{border-bottom:1px dashed rgba(255,107,26,.5);}
+.bs.w .bs-num{color:var(--white);}
+.bs.bf .bs-num{color:var(--flame);}
+.bs.lm .bs-num{color:var(--blue);}
+.bs.fm .bs-num{color:var(--spark);}
+.bs-lbl{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--steel);margin-top:4px;}
+
+/* ─── MEASUREMENTS ─── */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:3px;}
+.mitem{display:flex;justify-content:space-between;align-items:center;
+  padding:7px 11px;background:var(--deep);border:1px solid var(--iron);}
+.ml{font-size:10px;color:var(--steel);}
+.mv{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;
+  color:var(--silver);outline:none;text-align:right;min-width:42px;}
+.mv[contenteditable=true]{border-bottom:1px dashed rgba(255,107,26,.4);color:var(--white);}
+.mu{font-size:9px;color:var(--steel);margin-left:3px;}
+
+/* ─── CAST ─── */
+.cast-item{display:flex;align-items:center;gap:10px;padding:9px 12px;
+  background:var(--deep);border:1px solid var(--iron);margin-bottom:2px;font-size:11px;}
+.cast-thumb{width:32px;height:42px;object-fit:cover;background:var(--iron);
+  border:1px solid var(--steel);flex-shrink:0;display:flex;align-items:center;
+  justify-content:center;font-size:14px;opacity:.4;}
+.cast-thumb img{width:100%;height:100%;object-fit:cover;}
+.cast-info{flex:1;}
+.cast-date{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;
+  color:var(--silver);letter-spacing:.04em;}
+.cast-phase{font-size:9px;color:var(--steel);letter-spacing:.1em;text-transform:uppercase;margin-top:1px;}
+
+/* ─── STREAKS ─── */
+.streak-row{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;}
+.sc{background:var(--coal);border:1px solid var(--iron);padding:16px 18px;text-align:center;transition:border-color .2s;}
+.sc:hover{border-color:rgba(255,107,26,.22);}
+.sc-n{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:46px;line-height:1;color:var(--ember);}
+.sc-l{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--steel);margin-top:5px;}
+.sc-s{font-size:10px;color:var(--ash);margin-top:3px;}
+.sc-ctrl{display:flex;gap:3px;justify-content:center;margin-top:9px;}
+.scbtn{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px;
+  width:25px;height:25px;background:var(--iron);border:1px solid var(--steel);
+  color:var(--ash);cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;}
+.scbtn:hover{background:var(--ember);border-color:var(--ember);color:var(--black);}
+
+/* ─── NAV GRID ─── */
+.nav-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;}
+.nc{background:var(--coal);border:1px solid var(--iron);padding:12px 14px;
+  display:flex;align-items:center;gap:10px;cursor:pointer;transition:all .22s;
+  position:relative;overflow:hidden;}
+.nc::before{content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,107,26,.07),transparent);opacity:0;transition:opacity .22s;}
+.nc:hover{border-color:rgba(255,107,26,.35);transform:translateY(-2px);box-shadow:0 5px 18px rgba(0,0,0,.4);}
+.nc:hover::before{opacity:1;}
+.nc:hover .nc-name{color:var(--ember);}
+.nc-ico{font-size:19px;line-height:1;flex-shrink:0;position:relative;z-index:1;}
+.nc-text{position:relative;z-index:1;flex:1;}
+.nc-name{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:13px;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--silver);margin-bottom:1px;transition:color .2s;}
+.nc-sub{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--steel);}
+.nc-arr{font-size:10px;color:var(--steel);opacity:0;transition:opacity .2s;position:relative;z-index:1;}
+.nc:hover .nc-arr{opacity:1;}
+
+/* ─── URL CELLS ─── */
+.url-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;}
+.url-cell{background:var(--iron);border:1px solid var(--steel);padding:5px 9px;
+  display:flex;align-items:center;gap:6px;}
+.url-ico{font-size:11px;flex-shrink:0;}
+.url-fi{flex:1;background:none;border:none;outline:none;
+  font-family:'DM Mono',monospace;font-size:10px;color:var(--flame);min-width:0;}
+.url-fi::placeholder{color:var(--steel);}
+
+/* ─── NOTION SYNC CONFIG ─── */
+.sync-panel{background:var(--coal);border:1px solid rgba(76,175,122,.2);overflow:hidden;}
+.sync-head{display:flex;align-items:center;gap:10px;padding:12px 18px;
+  border-bottom:1px solid rgba(76,175,122,.12);cursor:pointer;
+  background:linear-gradient(to right,rgba(76,175,122,.04),transparent);transition:background .2s;}
+.sync-head:hover{background:linear-gradient(to right,rgba(76,175,122,.08),transparent);}
+.sync-title{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px;
+  letter-spacing:.07em;text-transform:uppercase;color:var(--green);flex:1;}
+.sync-tog{font-size:10px;color:var(--steel);transition:transform .2s;}
+.sync-panel.open .sync-tog{transform:rotate(180deg);}
+.sync-body{display:none;padding:18px;}
+.sync-panel.open .sync-body{display:block;}
+.sync-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.sync-field{display:flex;flex-direction:column;gap:4px;}
+.sync-lbl{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--steel);}
+.sync-fi{background:var(--iron);border:1px solid var(--steel);color:var(--white);
+  font-family:'DM Mono',monospace;font-size:11px;padding:7px 10px;outline:none;
+  transition:border-color .2s;width:100%;}
+.sync-fi:focus{border-color:var(--green);}
+.sync-fi::placeholder{color:var(--steel);}
+.sync-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;}
+.sync-btn{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:12px;
+  letter-spacing:.12em;text-transform:uppercase;padding:8px 18px;cursor:pointer;border:none;transition:all .2s;}
+.sync-btn.pull{background:rgba(76,175,122,.15);color:var(--green);border:1px solid rgba(76,175,122,.35);}
+.sync-btn.pull:hover{background:rgba(76,175,122,.28);}
+.sync-btn.push{background:rgba(123,167,240,.12);color:var(--blue);border:1px solid rgba(123,167,240,.3);}
+.sync-btn.push:hover{background:rgba(123,167,240,.24);}
+.sync-log{margin-top:12px;background:var(--deep);border:1px solid var(--iron);
+  padding:10px 12px;font-size:10px;color:var(--ash);line-height:1.8;
+  max-height:110px;overflow-y:auto;white-space:pre-wrap;letter-spacing:.02em;}
+.sync-log::-webkit-scrollbar{width:3px;}
+.sync-log::-webkit-scrollbar-thumb{background:var(--green);border-radius:2px;}
+
+/* ─── MANIFESTO ─── */
+.manifesto{background:linear-gradient(135deg,rgba(255,107,26,.05),transparent);
+  border:1px solid rgba(255,107,26,.1);padding:16px 26px;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;}
+.mq{font-family:'Instrument Serif',serif;font-size:14px;font-style:italic;
+  color:var(--ash);line-height:1.5;}
+.mq em{color:var(--flame);font-style:normal;}
+.mpill{background:rgba(255,107,26,.1);border:1px solid rgba(255,107,26,.28);
+  color:var(--ember);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  padding:4px 10px;display:inline-block;}
+
+/* ─── MISC ─── */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:3px;}
+.hint{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);padding:4px 2px;}
+select{background:var(--iron);border:1px solid var(--steel);color:var(--white);
+  font-family:'DM Mono',monospace;font-size:11px;padding:7px 9px;outline:none;cursor:pointer;}
+select:focus{border-color:var(--ember);}
+select option{background:var(--coal);}
+
+/* ─── TOAST ─── */
+.toast{position:fixed;bottom:24px;right:24px;font-family:'Barlow Condensed',sans-serif;
+  font-weight:800;font-size:12px;letter-spacing:.15em;text-transform:uppercase;
+  padding:10px 18px;z-index:999;opacity:0;transform:translateY(8px);transition:all .3s;pointer-events:none;}
+.toast.ok{background:var(--green);color:#000;}
+.toast.err{background:var(--red);color:#000;}
+.toast.info{background:var(--ember);color:var(--black);}
+.toast.show{opacity:1;transform:none;}
+
+/* ─── CSV IMPORT PANEL ─── */
+.csv-panel{background:var(--coal);border:1px solid rgba(123,167,240,.2);overflow:hidden;}
+.csv-head{display:flex;align-items:center;gap:10px;padding:12px 18px;cursor:pointer;
+  border-bottom:1px solid rgba(123,167,240,.12);background:linear-gradient(to right,rgba(123,167,240,.04),transparent);transition:background .2s;}
+.csv-head:hover{background:linear-gradient(to right,rgba(123,167,240,.08),transparent);}
+.csv-title{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px;
+  letter-spacing:.07em;text-transform:uppercase;color:var(--blue);flex:1;}
+.csv-tog{font-size:10px;color:var(--steel);transition:transform .2s;}
+.csv-panel.open .csv-tog{transform:rotate(180deg);}
+.csv-body{display:none;padding:18px;}
+.csv-panel.open .csv-body{display:block;}
+.csv-mode-tabs{display:flex;gap:3px;margin-bottom:16px;}
+.csv-tab{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;
+  letter-spacing:.12em;text-transform:uppercase;padding:8px 16px;cursor:pointer;
+  border:1px solid var(--iron);background:none;color:var(--steel);transition:all .2s;flex:1;text-align:center;}
+.csv-tab.active{background:rgba(123,167,240,.12);color:var(--blue);border-color:rgba(123,167,240,.3);}
+.csv-tab:hover:not(.active){border-color:var(--steel);color:var(--ash);}
+.csv-pane{display:none;}.csv-pane.active{display:block;}
+.drop-zone{border:1px dashed var(--steel);padding:28px 20px;text-align:center;
+  transition:all .2s;cursor:pointer;position:relative;}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--blue);background:rgba(123,167,240,.05);}
+.drop-ico{font-size:28px;margin-bottom:8px;}
+.drop-title{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--silver);margin-bottom:4px;}
+.drop-sub{font-size:11px;color:var(--steel);line-height:1.6;}
+.drop-sub em{color:var(--blue);font-style:normal;}
+.drop-input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.csv-steps{display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+.csv-step{display:flex;gap:12px;align-items:flex-start;font-size:12px;color:var(--ash);line-height:1.65;}
+.csv-step-n{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:18px;
+  color:var(--blue);line-height:1;flex-shrink:0;width:16px;}
+.csv-step strong{color:var(--silver);}
+.csv-step code{background:var(--iron);padding:1px 5px;font-size:10px;color:var(--spark);}
+.csv-result{margin-top:12px;background:var(--deep);border:1px solid var(--iron);
+  padding:10px 12px;font-size:10px;color:var(--ash);line-height:1.8;max-height:90px;
+  overflow-y:auto;white-space:pre-wrap;display:none;}
+.csv-result.show{display:block;}
+
+/* ─── ANIMATIONS ─── */
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.45;transform:scale(.75);}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:none;}}
+.page>*{animation:fadeUp .5s ease both;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:var(--iron);}
+::-webkit-scrollbar-thumb{background:var(--steel);}
+::-webkit-scrollbar-thumb:hover{background:var(--ember);}
+
+/* ─── MOBILE ─── */
+@media(max-width:768px){
+  body{background-size:40px 40px,40px 40px,8px 8px,8px 8px;}
+  #embers{display:none;} /* save battery on mobile */
+  .topbar{padding:0 16px;gap:8px;height:48px;}
+  .tb-date,.tb-sep,.tb-sync-pill{display:none;}
+  .tb-actions{gap:4px;}
+  .tbb{font-size:10px;padding:5px 9px;letter-spacing:.08em;}
+  .page{padding:0 14px 60px;gap:3px;}
+  .hero{grid-template-columns:1fr;padding:28px 0 18px;gap:16px;}
+  .h-stats{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;}
+  .hstat-n{font-size:28px;}
+  .id-band{grid-template-columns:1fr 1fr;}
+  .id-status{grid-column:1/-1;}
+  .macro-row{grid-template-columns:1fr 1fr;}
+  .mc-val{font-size:32px;}
+  .two-col{grid-template-columns:1fr;}
+  .bsgrid{grid-template-columns:1fr 1fr;}
+  .mgrid{grid-template-columns:1fr 1fr;}
+  .streak-row{grid-template-columns:1fr;gap:3px;}
+  .nav-grid{grid-template-columns:1fr 1fr;}
+  .url-grid{grid-template-columns:1fr 1fr;}
+  .sync-grid{grid-template-columns:1fr;}
+  .sync-grid .sync-field[style*="grid-column"]{grid-column:auto;}
+  .csv-mode-tabs{flex-direction:column;}
+  .manifesto{flex-direction:column;gap:12px;}
+  .add-row{flex-wrap:wrap;}
+  .fi.xs,.fi.sm,.fi.md{width:100%;flex:1 1 calc(50% - 4px);}
+  .abtn{width:100%;text-align:center;}
+  /* bigger touch targets */
+  .scbtn{width:36px;height:36px;}
+  .ph-btn{padding:6px 12px;}
+  .schk{width:22px;height:22px;}
+  .tbb{min-height:36px;}
+}
+</style>
+</head>
+<body>
+<canvas id="embers"></canvas>
+
+<!-- ─── TOPBAR ─── -->
+<header class="topbar">
+  <div class="tb-logo">Forge<span class="em">Atlas</span><span class="dim">ONE</span></div>
+  <div class="tb-sep"></div>
+  <div class="tb-date" id="tb-date"></div>
+  <div class="tb-sync-pill"><div class="sdot" id="sdot"></div><span id="slabel">Notion offline</span></div>
+  <div class="tb-actions">
+    <button class="tbb g" onclick="notionPull()">⬇ Pull Notion</button>
+    <button class="tbb" onclick="notionPush()">⬆ Push Notion</button>
+    <button class="tbb" onclick="exportData()">Export</button>
+    <button class="tbb" onclick="document.getElementById('imp').click()">Import</button>
+    <input type="file" id="imp" accept=".json" onchange="importData(event)" style="display:none">
+  </div>
+</header>
+
+<main class="page">
+
+<!-- ─── HERO ─── -->
+<div class="hero">
+  <div>
+    <div class="h-eyebrow">Command Centre — ForgeAtlasOne</div>
+    <div class="h-title"><span class="ht1">The</span><span class="ht2">Forge</span><span class="ht3">Floor</span></div>
+    <div class="h-sub">Every metric. One page. <em>Open this. Know where you stand. Begin.</em></div>
+  </div>
+  <div class="h-stats">
+    <div><div class="hstat-n" id="h-streak">0</div><div class="hstat-l">Day Streak</div></div>
+    <div><div class="hstat-n" id="h-sessions">0</div><div class="hstat-l">Sessions This Week</div></div>
+    <div><div class="hstat-n">8</div><div class="hstat-l">Chambers Active</div></div>
+  </div>
+</div>
+
+<!-- ─── IDENTITY ─── -->
+<div class="id-band">
+  <div class="id-cell" data-e><div class="id-lbl">Operative</div><div class="id-val" id="f-name">YOUR NAME</div></div>
+  <div class="id-cell" data-e><div class="id-lbl">Current Phase</div><div class="id-val" id="f-phase"><span class="hi">CUT</span> · WEEK 4</div></div>
+  <div class="id-cell" data-e><div class="id-lbl">Programme</div><div class="id-val" id="f-prog">UPPER LOWER</div></div>
+  <div class="id-status">
+    <div style="display:flex;align-items:center;gap:6px;"><div class="sdot live"></div><span style="font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--ember);">Active</span></div>
+    <div style="font-size:10px;color:var(--steel);">Version ONE</div>
+  </div>
+</div>
+<div class="hint">↑ Click any field to edit — press Enter or click away to save</div>
+
+<!-- ═══ I — NUTRITION ═══ -->
+<div class="secdiv"><div class="sdl"></div><div class="sdlbl">I — Nutrition Targets</div><div class="sdl r"></div></div>
+
+<div class="macro-row">
+  <div class="mc kc"><div class="mc-ico">🔥</div><div class="mc-lbl">Target Calories</div><div class="mc-val" id="f-kcal">2,340</div><div class="mc-unit">kcal / day</div><div class="mc-bar"><div class="mc-fill" id="b-kcal"></div></div><div class="mc-log" id="l-kcal">— not yet logged</div></div>
+  <div class="mc pr"><div class="mc-ico">💪</div><div class="mc-lbl">Target Protein</div><div class="mc-val" id="f-prot">195</div><div class="mc-unit">grams / day</div><div class="mc-bar"><div class="mc-fill" id="b-prot"></div></div><div class="mc-log" id="l-prot">— not yet logged</div></div>
+  <div class="mc ft"><div class="mc-ico">🥑</div><div class="mc-lbl">Target Fat</div><div class="mc-val" id="f-fat">65</div><div class="mc-unit">grams / day</div><div class="mc-bar"><div class="mc-fill" id="b-fat"></div></div><div class="mc-log" id="l-fat">— not yet logged</div></div>
+  <div class="mc cb"><div class="mc-ico">🌾</div><div class="mc-lbl">Target Carbs</div><div class="mc-val" id="f-carb">248</div><div class="mc-unit">grams / day</div><div class="mc-bar"><div class="mc-fill" id="b-carb"></div></div><div class="mc-log" id="l-carb">— not yet logged</div></div>
+</div>
+
+<div class="panel">
+  <div class="ph"><div class="ph-ico">🔥</div><div class="ph-title">The Furnace — Today's Meal Log</div><button class="ph-btn" onclick="openNotion('furnace')">Open in Notion ↗</button></div>
+  <div class="pb">
+    <div class="add-row">
+      <input class="fi" id="m-name" placeholder="Meal or food…" onkeydown="if(event.key==='Enter')addMeal()">
+      <input class="fi xs" id="m-kcal" placeholder="kcal" type="number" min="0">
+      <input class="fi xs" id="m-prot" placeholder="pro" type="number" min="0">
+      <input class="fi xs" id="m-carb" placeholder="crb" type="number" min="0">
+      <input class="fi xs" id="m-fatg" placeholder="fat" type="number" min="0">
+      <button class="abtn" onclick="addMeal()">+ Add</button>
+    </div>
+    <div class="th meal-th"><span>Meal</span><span class="ca">kcal</span><span class="cp">pro</span><span class="cc">carb</span><span></span></div>
+    <div class="dlist" id="meal-list"></div>
+    <div id="meal-tots" style="display:none" class="meal-tots">
+      <span class="tots-lbl">Total</span><span class="ck" id="tot-k">0</span><span class="cp" id="tot-p">0g</span><span class="cc" id="tot-c">0g</span><span></span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ II — TRAINING ═══ -->
+<div class="secdiv"><div class="sdl"></div><div class="sdlbl">II — Training</div><div class="sdl r"></div></div>
+
+<div class="two-col">
+  <div class="panel">
+    <div class="ph"><div class="ph-ico">🔨</div><div class="ph-title">The Anvil — Today's Session</div><button class="ph-btn" onclick="openNotion('anvil')">Open in Notion ↗</button></div>
+    <div class="pb">
+      <div class="add-row">
+        <input class="fi" id="wo-ex" placeholder="Exercise…" onkeydown="if(event.key==='Enter')addWo()">
+        <input class="fi sm" id="wo-sets" placeholder="sets" type="number" min="0">
+        <input class="fi sm" id="wo-reps" placeholder="reps" type="number" min="0">
+        <input class="fi sm" id="wo-kg" placeholder="kg" type="number" step="0.5">
+        <button class="abtn" onclick="addWo()">+ Add</button>
+      </div>
+      <div class="th wo-th"><span>Exercise</span><span class="ca">sets</span><span class="ca">reps</span><span class="clm">kg</span><span></span></div>
+      <div class="dlist" id="wo-list"></div>
+      <div class="wo-vol" id="wo-vol" style="display:none">
+        <span style="font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--steel);">Session Volume</span>
+        <span class="vo-num" id="wo-vol-v">0 kg</span>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph"><div class="ph-ico">📅</div><div class="ph-title">The Schedule — This Week</div><button class="ph-btn" onclick="openNotion('schedule')">Open in Notion ↗</button></div>
+    <div class="pb">
+      <div class="add-row">
+        <input class="fi" id="sc-name" placeholder="Session name…" style="flex:1" onkeydown="if(event.key==='Enter')addSched()">
+        <select id="sc-day"><option>Mon</option><option>Tue</option><option>Wed</option><option>Thu</option><option>Fri</option><option>Sat</option><option>Sun</option></select>
+        <select id="sc-type"><option>Upper</option><option>Lower</option><option>Push</option><option>Pull</option><option>Full Body</option><option>Cardio</option><option>Rest</option></select>
+        <button class="abtn" onclick="addSched()">+ Add</button>
+      </div>
+      <div id="sched-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ III — BODY COMPOSITION ═══ -->
+<div class="secdiv"><div class="sdl"></div><div class="sdlbl">III — Body Composition</div><div class="sdl r"></div></div>
+
+<div class="two-col">
+
+  <!-- THE ASSAY -->
+  <div class="panel">
+    <div class="ph"><div class="ph-ico">⚗️</div><div class="ph-title">The Assay — Composition Trends</div><button class="ph-btn" onclick="openNotion('assay')">Open in Notion ↗</button></div>
+    <div class="pb">
+
+      <!-- BF% CRYPTO CHART -->
+      <div class="chart-wrap">
+        <div class="chart-top">
+          <span class="chart-name">Body Fat % · All Time</span>
+          <span class="chart-delta neu" id="bf-delta">—</span>
+        </div>
+        <canvas class="forge-chart" id="chart-bf" height="130"></canvas>
+      </div>
+
+      <!-- WEIGHT CHART -->
+      <div class="chart-wrap">
+        <div class="chart-top">
+          <span class="chart-name">Weight kg · All Time</span>
+          <span class="chart-delta neu" id="w-delta">—</span>
+        </div>
+        <canvas class="forge-chart" id="chart-w" height="110"></canvas>
+      </div>
+
+      <div class="bsgrid">
+        <div class="bs w"><div class="bs-num" id="f-weight" data-e>84.2</div><div class="bs-lbl">Weight kg</div></div>
+        <div class="bs bf"><div class="bs-num" id="f-bf" data-e>17.4</div><div class="bs-lbl">Body Fat %</div></div>
+        <div class="bs lm"><div class="bs-num" id="f-lean">69.6</div><div class="bs-lbl">Lean Mass kg</div></div>
+        <div class="bs fm"><div class="bs-num" id="f-fatm">14.6</div><div class="bs-lbl">Fat Mass kg</div></div>
+      </div>
+
+      <div style="font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ember);margin-bottom:8px;">Log a new entry</div>
+      <div class="add-row">
+        <input class="fi sm" id="bh-w" placeholder="kg" type="number" step="0.1">
+        <input class="fi sm" id="bh-bf" placeholder="BF%" type="number" step="0.1">
+        <input class="fi md" id="bh-date" type="date">
+        <button class="abtn" onclick="addBodyEntry()">+ Log</button>
+      </div>
+      <div class="th bh-th"><span>Date</span><span class="cw">Weight</span><span class="cbf">BF%</span><span class="clm">Lean</span><span></span></div>
+      <div class="dlist" id="bcomp-list"></div>
+    </div>
+  </div>
+
+  <!-- THE CALIPER -->
+  <div class="panel">
+    <div class="ph"><div class="ph-ico">📏</div><div class="ph-title">The Caliper — Measurement Trends</div><button class="ph-btn" onclick="openNotion('caliper')">Open in Notion ↗</button></div>
+    <div class="pb">
+
+      <!-- MULTI-LINE MEASUREMENTS CHART -->
+      <div class="chart-wrap">
+        <div class="chart-top">
+          <span class="chart-name">Measurements cm · Select series below</span>
+          <span style="font-size:9px;color:var(--steel);">hover to inspect</span>
+        </div>
+        <div class="chart-toggles" id="meas-toggles"></div>
+        <canvas class="forge-chart" id="chart-meas" height="150"></canvas>
+      </div>
+
+      <div class="hint" style="margin-bottom:8px;">Click any value to edit · measurements in cm</div>
+      <div class="mgrid">
+        <div class="mitem"><span class="ml">Neck</span><span><span class="mv" id="m-neck" data-e>38.5</span><span class="mu">cm</span></span></div>
+        <div class="mitem"><span class="ml">Chest</span><span><span class="mv" id="m-chest" data-e>104.2</span><span class="mu">cm</span></span></div>
+        <div class="mitem"><span class="ml">Waist</span><span><span class="mv" id="m-waist" data-e>83.1</span><span class="mu">cm</span></span></div>
+        <div class="mitem"><span class="ml">Hips</span><span><span class="mv" id="m-hips" data-e>98.4</span><span class="mu">cm</span></span></div>
+        <div class="mitem"><span class="ml">Left Arm</span><span><span class="mv" id="m-larm" data-e>37.2</span><span class="mu">cm</span></span></div>
+        <div class="mitem"><span class="ml">Right Arm</span><span><span class="mv" id="m-rarm" data-e>37.4</span><span class="mu">cm</span></span></div>
+        <div class="mitem"><span class="ml">Left Thigh</span><span><span class="mv" id="m-lthigh" data-e>56.8</span><span class="mu">cm</span></span></div>
+        <div class="mitem"><span class="ml">Right Thigh</span><span><span class="mv" id="m-rthigh" data-e>57.1</span><span class="mu">cm</span></span></div>
+        <div class="mitem"><span class="ml">Left Calf</span><span><span class="mv" id="m-lcalf" data-e>38.0</span><span class="mu">cm</span></span></div>
+        <div class="mitem"><span class="ml">Right Calf</span><span><span class="mv" id="m-rcalf" data-e>38.3</span><span class="mu">cm</span></span></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 2px 0;">
+        <span style="font-size:9px;color:var(--steel);">Last snapshot: <span id="snap-date" style="color:var(--ash);">—</span></span>
+        <button class="abtn ghost" style="padding:4px 11px;font-size:10px;" onclick="snapMeasurements()">📸 Snapshot to chart</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ IV — VISUAL PROGRESS ═══ -->
+<div class="secdiv"><div class="sdl"></div><div class="sdlbl">IV — Visual Progress</div><div class="sdl r"></div></div>
+
+<div class="panel">
+  <div class="ph"><div class="ph-ico">📸</div><div class="ph-title">The Cast — Progress Archive</div><button class="ph-btn" onclick="openNotion('cast')">Full archive in Notion ↗</button></div>
+  <div class="pb">
+    <div style="font-size:11px;color:var(--ash);line-height:1.7;margin-bottom:12px;">Add a progress entry below. Full 5-pose + 3D documentation lives in <span style="color:var(--ember);">The Cast</span> in Notion — this is your at-a-glance timeline.</div>
+    <div class="add-row">
+      <input class="fi" id="cast-phase" placeholder="Phase (e.g. Cut Week 4)…" style="flex:1">
+      <input class="fi" id="cast-dt" type="date" style="width:148px;flex:none">
+      <label class="abtn" for="cast-upload" style="cursor:pointer;">+ Photo</label>
+      <input type="file" id="cast-upload" accept="image/*" onchange="addCastPhoto(event)" style="display:none">
+      <button class="abtn ghost" onclick="addCastText()">+ Text only</button>
+    </div>
+    <div id="cast-entries"></div>
+  </div>
+</div>
+
+<!-- ═══ V — HABIT TRACKER ═══ -->
+<div class="secdiv"><div class="sdl"></div><div class="sdlbl">V — Habit Tracker</div><div class="sdl r"></div></div>
+
+<div class="streak-row">
+  <div class="sc"><div class="sc-n" id="s-train">0</div><div class="sc-l">Sessions this week</div><div class="sc-s">Training frequency</div><div class="sc-ctrl"><button class="scbtn" onclick="adj('train',-1)">−</button><button class="scbtn" onclick="adj('train',1)">+</button></div></div>
+  <div class="sc"><div class="sc-n" id="s-nutrition">0</div><div class="sc-l">Days on-target nutrition</div><div class="sc-s">This week</div><div class="sc-ctrl"><button class="scbtn" onclick="adj('nutrition',-1)">−</button><button class="scbtn" onclick="adj('nutrition',1)">+</button></div></div>
+  <div class="sc"><div class="sc-n" id="s-streak">0</div><div class="sc-l">Day streak</div><div class="sc-s">Consecutive active days</div><div class="sc-ctrl"><button class="scbtn" onclick="adj('streak',-1)">−</button><button class="scbtn" onclick="adj('streak',1)">+</button></div></div>
+</div>
+
+<!-- ═══ VI — QUICK NAV ═══ -->
+<div class="secdiv"><div class="sdl"></div><div class="sdlbl">VI — Open in Notion</div><div class="sdl r"></div></div>
+<div class="hint">Paste your Notion database URLs in the fields below each card to activate</div>
+
+<div class="nav-grid">
+  <div class="nc" onclick="openNotion('blueprint')"><div class="nc-ico">📐</div><div class="nc-text"><div class="nc-name">Blueprint</div><div class="nc-sub">TDEE Calculator</div></div><div class="nc-arr">↗</div></div>
+  <div class="nc" onclick="openNotion('caliper')"><div class="nc-ico">📏</div><div class="nc-text"><div class="nc-name">Caliper</div><div class="nc-sub">Body Measurements</div></div><div class="nc-arr">↗</div></div>
+  <div class="nc" onclick="openNotion('assay')"><div class="nc-ico">⚗️</div><div class="nc-text"><div class="nc-name">Assay</div><div class="nc-sub">Body Fat %</div></div><div class="nc-arr">↗</div></div>
+  <div class="nc" onclick="openNotion('furnace')"><div class="nc-ico">🔥</div><div class="nc-text"><div class="nc-name">Furnace</div><div class="nc-sub">Meal Planner</div></div><div class="nc-arr">↗</div></div>
+  <div class="nc" onclick="openNotion('anvil')"><div class="nc-ico">🔨</div><div class="nc-text"><div class="nc-name">Anvil</div><div class="nc-sub">Workout Records</div></div><div class="nc-arr">↗</div></div>
+  <div class="nc" onclick="openNotion('schedule')"><div class="nc-ico">📅</div><div class="nc-text"><div class="nc-name">Schedule</div><div class="nc-sub">Training Programme</div></div><div class="nc-arr">↗</div></div>
+  <div class="nc" onclick="openNotion('cast')"><div class="nc-ico">📸</div><div class="nc-text"><div class="nc-name">The Cast</div><div class="nc-sub">Progress + 3D</div></div><div class="nc-arr">↗</div></div>
+  <div class="nc" onclick="openNotion('vault')"><div class="nc-ico">🥩</div><div class="nc-text"><div class="nc-name">Recipe Vault</div><div class="nc-sub">Meal Library</div></div><div class="nc-arr">↗</div></div>
+</div>
+<div class="url-grid">
+  <div class="url-cell"><span class="url-ico">📐</span><input class="url-fi" data-key="blueprint" placeholder="Blueprint URL…" oninput="saveUrl(this)"></div>
+  <div class="url-cell"><span class="url-ico">📏</span><input class="url-fi" data-key="caliper"   placeholder="Caliper URL…"   oninput="saveUrl(this)"></div>
+  <div class="url-cell"><span class="url-ico">⚗️</span><input class="url-fi" data-key="assay"     placeholder="Assay URL…"     oninput="saveUrl(this)"></div>
+  <div class="url-cell"><span class="url-ico">🔥</span><input class="url-fi" data-key="furnace"   placeholder="Furnace URL…"   oninput="saveUrl(this)"></div>
+  <div class="url-cell"><span class="url-ico">🔨</span><input class="url-fi" data-key="anvil"     placeholder="Anvil URL…"     oninput="saveUrl(this)"></div>
+  <div class="url-cell"><span class="url-ico">📅</span><input class="url-fi" data-key="schedule"  placeholder="Schedule URL…"  oninput="saveUrl(this)"></div>
+  <div class="url-cell"><span class="url-ico">📸</span><input class="url-fi" data-key="cast"      placeholder="Cast URL…"      oninput="saveUrl(this)"></div>
+  <div class="url-cell"><span class="url-ico">🥩</span><input class="url-fi" data-key="vault"     placeholder="Recipe Vault URL…" oninput="saveUrl(this)"></div>
+</div>
+
+<!-- ═══ VII — IMPORT FROM NOTION ═══ -->
+<div class="secdiv"><div class="sdl"></div><div class="sdlbl">VII — Import from Notion</div><div class="sdl r"></div></div>
+
+<div class="csv-panel" id="csv-panel">
+  <div class="csv-head" onclick="this.parentElement.classList.toggle('open')">
+    <div style="font-size:16px;">📥</div>
+    <div class="csv-title">Populate Charts from Notion</div>
+    <span style="font-size:10px;color:var(--ash);letter-spacing:.06em;margin-right:10px;">Works on mobile · No setup required</span>
+    <span class="csv-tog">▼</span>
+  </div>
+  <div class="csv-body">
+    <div class="csv-mode-tabs">
+      <button class="csv-tab active" onclick="switchTab('csv')">📱 CSV Import <span style="font-size:9px;opacity:.6;">(any device)</span></button>
+      <button class="csv-tab" onclick="switchTab('proxy')">🖥 Live Proxy <span style="font-size:9px;opacity:.6;">(desktop only)</span></button>
+    </div>
+
+    <!-- CSV TAB -->
+    <div class="csv-pane active" id="pane-csv">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+        <div>
+          <div style="font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--flame);margin-bottom:8px;">Step 1 — Assay (Body Composition)</div>
+          <div class="drop-zone" id="dz-assay" ondragover="dzOver(event,'dz-assay')" ondragleave="dzOut('dz-assay')" ondrop="dzDrop(event,'assay')">
+            <input class="drop-input" type="file" accept=".csv" onchange="csvFile(event,'assay')">
+            <div class="drop-ico">⚗️</div>
+            <div class="drop-title">The Assay CSV</div>
+            <div class="drop-sub">Drop file or tap to browse<br><em>Notion DB → ··· → Export → CSV</em></div>
+          </div>
+          <div class="csv-result" id="res-assay"></div>
+        </div>
+        <div>
+          <div style="font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--blue);margin-bottom:8px;">Step 2 — Caliper (Measurements)</div>
+          <div class="drop-zone" id="dz-caliper" ondragover="dzOver(event,'dz-caliper')" ondragleave="dzOut('dz-caliper')" ondrop="dzDrop(event,'caliper')">
+            <input class="drop-input" type="file" accept=".csv" onchange="csvFile(event,'caliper')">
+            <div class="drop-ico">📏</div>
+            <div class="drop-title">The Caliper CSV</div>
+            <div class="drop-sub">Drop file or tap to browse<br><em>Same process — export The Caliper DB</em></div>
+          </div>
+          <div class="csv-result" id="res-caliper"></div>
+        </div>
+      </div>
+      <div style="background:var(--deep);border:1px solid var(--iron);padding:14px 16px;">
+        <div style="font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--ember);margin-bottom:10px;">How to export a Notion database as CSV</div>
+        <div class="csv-steps">
+          <div class="csv-step"><div class="csv-step-n">1</div><div>Open <strong>The Assay</strong> as a full page in Notion (click the title in the sidebar).</div></div>
+          <div class="csv-step"><div class="csv-step-n">2</div><div>Click <strong>···</strong> top right → <strong>Export</strong> → choose <strong>CSV</strong> format → Export.</div></div>
+          <div class="csv-step"><div class="csv-step-n">3</div><div><strong>Mobile:</strong> tap the drop zone above → Files → select the downloaded CSV. Charts populate instantly.</div></div>
+          <div class="csv-step"><div class="csv-step-n">4</div><div>Repeat for <strong>The Caliper</strong> to populate the measurement chart. Re-import whenever you want fresh data.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROXY TAB -->
+    <div class="csv-pane" id="pane-proxy">
+      <div style="font-size:11px;color:var(--ash);line-height:1.85;margin-bottom:16px;border-left:2px solid rgba(76,175,122,.35);padding-left:12px;">
+        Live sync requires <strong style="color:var(--white);">notion-proxy.py</strong> running in a terminal on the same machine as your browser. Desktop only — not available on mobile. See <strong style="color:var(--white);">forge-notion-setup-guide.html</strong> for setup.
+      </div>
+      <div class="sync-grid">
+        <div class="sync-field" style="grid-column:1/-1">
+          <label class="sync-lbl">Notion Integration Token</label>
+          <input class="sync-fi" id="sync-token" type="password" placeholder="secret_xxxxxxxxxxxxxxxx" oninput="saveSyncCfg()">
+        </div>
+        <div class="sync-field"><label class="sync-lbl">Caliper DB ID</label><input class="sync-fi" id="db-caliper" placeholder="32-char ID" oninput="saveSyncCfg()"></div>
+        <div class="sync-field"><label class="sync-lbl">Assay DB ID</label><input class="sync-fi" id="db-assay" placeholder="32-char ID" oninput="saveSyncCfg()"></div>
+        <div class="sync-field"><label class="sync-lbl">Anvil DB ID</label><input class="sync-fi" id="db-anvil" placeholder="32-char ID" oninput="saveSyncCfg()"></div>
+        <div class="sync-field"><label class="sync-lbl">Schedule DB ID</label><input class="sync-fi" id="db-schedule" placeholder="32-char ID" oninput="saveSyncCfg()"></div>
+      </div>
+      <div class="sync-actions">
+        <button class="sync-btn pull" onclick="notionPull()">⬇ Pull from Notion</button>
+        <button class="sync-btn push" onclick="notionPush()">⬆ Push workouts</button>
+        <button class="tbb" onclick="checkProxy()">Test proxy</button>
+      </div>
+      <div class="sync-log" id="sync-log">Run notion-proxy.py, then configure token and DB IDs above.</div>
+    </div>
+  </div>
+</div>
+
+<!-- MANIFESTO -->
+<div class="manifesto">
+  <div class="mq">"Most people track data. <em>ForgeAtlasOne tracks transformation.</em> There is a difference."</div>
+  <div style="text-align:right;flex-shrink:0;">
+    <span style="font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--steel);display:block;margin-bottom:4px;">A Forge Group Product</span>
+    <span class="mpill">ForgeAtlasOne — ONE</span>
+  </div>
+</div>
+
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════
+//  EMBERS
+// ════════════════════════════════════════
+const eCanvas=document.getElementById('embers'),eCtx=eCanvas.getContext('2d');
+function eRsz(){eCanvas.width=innerWidth;eCanvas.height=innerHeight;}
+eRsz();addEventListener('resize',eRsz);
+class Ember{constructor(){this.reset(true);}reset(i){this.x=Math.random()*eCanvas.width;this.y=i?Math.random()*eCanvas.height:eCanvas.height+8;this.r=Math.random()*2+.4;this.vy=Math.random()*1.3+.4;this.vx=(Math.random()-.5)*.65;this.l=1;this.d=Math.random()*.005+.0018;this.h=Math.random()*26+14;}tick(){this.y-=this.vy;this.x+=this.vx+Math.sin(this.y*.018)*.3;this.l-=this.d;if(this.l<=0)this.reset(false);}draw(){eCtx.save();eCtx.globalAlpha=this.l*.55;const g=eCtx.createRadialGradient(this.x,this.y,0,this.x,this.y,this.r*2.4);g.addColorStop(0,`hsl(${this.h},100%,70%)`);g.addColorStop(1,`hsla(${this.h},100%,38%,0)`);eCtx.fillStyle=g;eCtx.beginPath();eCtx.arc(this.x,this.y,this.r*2.4,0,Math.PI*2);eCtx.fill();eCtx.restore();}}
+const embers=Array.from({length:55},()=>new Ember());
+(function loop(){eCtx.clearRect(0,0,eCanvas.width,eCanvas.height);embers.forEach(e=>{e.tick();e.draw();});requestAnimationFrame(loop);})();
+
+// ════════════════════════════════════════
+//  DATE
+// ════════════════════════════════════════
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const NOW=new Date(),TODAY=NOW.toISOString().split('T')[0];
+document.getElementById('tb-date').textContent=DAYS[NOW.getDay()]+' · '+NOW.getDate()+' '+MONS[NOW.getMonth()]+' '+NOW.getFullYear();
+document.getElementById('bh-date').value=TODAY;
+document.getElementById('cast-dt').value=TODAY;
+
+// ════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════
+const KEY='forge_v3';
+let S={
+  name:'YOUR NAME',phase:'CUT · WEEK 4',prog:'UPPER LOWER',
+  kcal:'2,340',prot:'195',fat:'65',carb:'248',
+  weight:'84.2',bf:'17.4',
+  neck:'38.5',chest:'104.2',waist:'83.1',hips:'98.4',
+  larm:'37.2',rarm:'37.4',lthigh:'56.8',rthigh:'57.1',lcalf:'38.0',rcalf:'38.3',
+  snapDate:'',
+  meals:[],workouts:[],schedule:[],bodyHistory:[],measHistory:[],castEntries:[],
+  streaks:{train:0,nutrition:0,streak:0},
+  urls:{blueprint:'',caliper:'',assay:'',furnace:'',anvil:'',schedule:'',cast:'',vault:''},
+  sync:{token:'',caliper:'',assay:'',anvil:'',schedule:''},
+  measToggles:{waist:true,larm:true,rarm:false,chest:false,hips:false}
+};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}showToast('Saved','ok');}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);S=Object.assign(S,d);}}catch(e){}}
+
+// ════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════
+let tT;function showToast(msg,type='ok'){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+type+' show';clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),1900);}
+
+// ════════════════════════════════════════
+//  FORGE GLOW CHART ENGINE
+// ════════════════════════════════════════
+class GlowChart{
+  constructor(id,opts){
+    this.cv=document.getElementById(id);
+    if(!this.cv)return;
+    this.cx=this.cv.getContext('2d');
+    this.opts=Object.assign({color:'#ff6b1a',fillTop:'rgba(255,107,26,0.18)',unit:'',invert:false},opts);
+    this.data=[];this.prog=0;this.hov=-1;
+    this.cv.addEventListener('mousemove',e=>this._hover(e));
+    this.cv.addEventListener('mouseleave',()=>{this.hov=-1;this._paint();});
+    this._size();
+    window.addEventListener('resize',()=>{this._size();this._paint();});
+  }
+  _size(){if(!this.cv)return;this.cv.width=this.cv.offsetWidth||this.cv.parentElement.offsetWidth||500;this.cv.height=parseInt(this.cv.getAttribute('height')||130);}
+  feed(data){this._size();this.data=data;this.prog=0;this._anim();}
+  _anim(){this.prog=Math.min(1,this.prog+.04);this._paint();if(this.prog<1)requestAnimationFrame(()=>this._anim());}
+  _pad(){return{t:16,r:12,b:28,l:48};}
+  _paint(){
+    if(!this.cv)return;
+    const p=this._pad(),W=this.cv.width,H=this.cv.height,PW=W-p.l-p.r,PH=H-p.t-p.b;
+    const{cx,data,prog,hov,opts}=this;
+    cx.clearRect(0,0,W,H);
+    if(!data.length){
+      cx.fillStyle='rgba(138,126,110,.3)';cx.font='10px DM Mono,monospace';
+      cx.textAlign='center';cx.fillText('Log entries to see your chart',W/2,H/2);return;
+    }
+    const vals=data.map(d=>d.v);
+    const mn=Math.min(...vals),mx=Math.max(...vals),rng=mx-mn||.1;
+    const tx=i=>p.l+(i/Math.max(data.length-1,1))*PW;
+    const ty=v=>p.t+PH-((v-mn)/rng*PH*.88)-PH*.06;
+
+    // Grid lines
+    for(let i=0;i<=4;i++){
+      const y=p.t+(PH/4)*i;
+      cx.strokeStyle='rgba(46,40,32,.65)';cx.lineWidth=1;
+      cx.beginPath();cx.moveTo(p.l,y);cx.lineTo(p.l+PW,y);cx.stroke();
+      const gv=mx-(rng/4)*i;
+      cx.fillStyle='rgba(138,126,110,.4)';cx.font='9px DM Mono,monospace';cx.textAlign='right';
+      cx.fillText(gv.toFixed(1),p.l-4,y+3);
+    }
+
+    // Clip to animated progress
+    const clipX=p.l+PW*prog;
+    cx.save();cx.beginPath();cx.rect(0,0,clipX,H);cx.clip();
+
+    // Area fill
+    const grad=cx.createLinearGradient(0,p.t,0,p.t+PH);
+    grad.addColorStop(0,opts.fillTop);grad.addColorStop(1,'rgba(0,0,0,0)');
+    cx.beginPath();
+    data.forEach((d,i)=>i===0?cx.moveTo(tx(i),ty(d.v)):cx.lineTo(tx(i),ty(d.v)));
+    cx.lineTo(tx(data.length-1),p.t+PH);cx.lineTo(p.l,p.t+PH);cx.closePath();
+    cx.fillStyle=grad;cx.fill();
+
+    // Glow line — three passes (outer glow, inner glow, crisp line)
+    [[12,.05,28],[4,.2,14],[1.5,1,5]].forEach(([lw,alpha,blur])=>{
+      cx.beginPath();
+      data.forEach((d,i)=>i===0?cx.moveTo(tx(i),ty(d.v)):cx.lineTo(tx(i),ty(d.v)));
+      cx.strokeStyle=opts.color;cx.lineWidth=lw;cx.globalAlpha=alpha;
+      cx.shadowColor=opts.color;cx.shadowBlur=blur;cx.stroke();
+    });
+    cx.globalAlpha=1;cx.shadowBlur=0;
+
+    // Data points
+    data.forEach((d,i)=>{
+      const isH=i===hov,r=isH?7:3.5;
+      cx.beginPath();cx.arc(tx(i),ty(d.v),r,0,Math.PI*2);
+      cx.fillStyle=opts.color;cx.shadowColor=opts.color;cx.shadowBlur=isH?22:12;cx.fill();
+      cx.shadowBlur=0;cx.beginPath();cx.arc(tx(i),ty(d.v),isH?3.5:2,0,Math.PI*2);
+      cx.fillStyle='#ffffff';cx.fill();
+    });
+    cx.restore();
+
+    // X axis labels
+    const step=Math.max(1,Math.ceil(data.length/7));
+    data.forEach((d,i)=>{
+      if(i%step===0||i===data.length-1){
+        cx.fillStyle='rgba(138,126,110,.5)';cx.font='8px DM Mono,monospace';cx.textAlign='center';
+        cx.fillText(d.l,tx(i),H-4);
+      }
+    });
+
+    // Hover tooltip
+    if(hov>=0&&hov<data.length){
+      const d=data[hov],x=tx(hov),y=ty(d.v);
+      cx.beginPath();cx.moveTo(x,p.t);cx.lineTo(x,p.t+PH);
+      cx.strokeStyle='rgba(255,107,26,.2)';cx.lineWidth=1;cx.setLineDash([3,5]);cx.stroke();cx.setLineDash([]);
+      const tw=82,th=32,tx2=x+8>W-90?x-90:x+8,ty2=Math.max(p.t,y-th/2);
+      cx.fillStyle='rgba(17,14,8,.96)';cx.strokeStyle=opts.color;cx.lineWidth=1;
+      cx.fillRect(tx2,ty2,tw,th);cx.strokeRect(tx2,ty2,tw,th);
+      cx.fillStyle=opts.color;cx.font='bold 12px Barlow Condensed,sans-serif';cx.textAlign='left';
+      cx.fillText(d.v.toFixed(1)+(opts.unit),tx2+6,ty2+13);
+      cx.fillStyle='rgba(138,126,110,.7)';cx.font='8px DM Mono,monospace';
+      cx.fillText(d.l,tx2+6,ty2+25);
+    }
+  }
+  _hover(e){
+    if(!this.cv)return;
+    const r=this.cv.getBoundingClientRect(),mx=(e.clientX-r.left)*(this.cv.width/r.width);
+    const pl=this._pad().l,PW=this.cv.width-pl-this._pad().r;
+    let cl=-1,md=20;
+    this.data.forEach((d,i)=>{const x=pl+(i/Math.max(this.data.length-1,1))*PW;const dist=Math.abs(mx-x);if(dist<md){md=dist;cl=i;}});
+    if(cl!==this.hov){this.hov=cl;this._paint();}
+  }
+}
+
+// ════════════════════════════════════════
+//  MULTI-LINE MEASUREMENT CHART
+// ════════════════════════════════════════
+const MLINES={
+  waist: {color:'#f06060',label:'Waist'},
+  larm:  {color:'#7ba7f0',label:'L Arm'},
+  rarm:  {color:'#b99ee0',label:'R Arm'},
+  chest: {color:'#ff9240',label:'Chest'},
+  hips:  {color:'#ffd166',label:'Hips'},
+  lthigh:{color:'#4caf7a',label:'L Thigh'},
+};
+
+let measCv,measCx;
+function buildMeasToggles(){
+  const w=document.getElementById('meas-toggles');if(!w)return;
+  w.innerHTML='';
+  Object.entries(MLINES).forEach(([k,cfg])=>{
+    const btn=document.createElement('button');
+    const on=S.measToggles[k];
+    btn.className='ctog';btn.textContent=cfg.label;
+    btn.style.cssText=on?`border-color:${cfg.color};color:#000;background:${cfg.color};`:`border-color:var(--iron);color:var(--steel);background:none;`;
+    btn.onclick=()=>{S.measToggles[k]=!S.measToggles[k];buildMeasToggles();drawMeasChart();save();};
+    w.appendChild(btn);
+  });
+}
+
+function drawMeasChart(){
+  measCv=document.getElementById('chart-meas');if(!measCv)return;
+  measCx=measCv.getContext('2d');
+  measCv.width=measCv.offsetWidth||measCv.parentElement.offsetWidth||460;
+  measCv.height=parseInt(measCv.getAttribute('height')||150);
+  const cx=measCx,W=measCv.width,H=measCv.height;
+  const p={t:14,r:10,b:26,l:46},PW=W-p.l-p.r,PH=H-p.t-p.b;
+  cx.clearRect(0,0,W,H);
+  const keys=Object.keys(MLINES).filter(k=>S.measToggles[k]);
+  if(!S.measHistory.length){cx.fillStyle='rgba(138,126,110,.3)';cx.font='10px DM Mono,monospace';cx.textAlign='center';cx.fillText('Log a Snapshot to begin your measurement chart',W/2,H/2);return;}
+  if(!keys.length){cx.fillStyle='rgba(138,126,110,.3)';cx.font='10px DM Mono,monospace';cx.textAlign='center';cx.fillText('Toggle a measurement above to show it',W/2,H/2);return;}
+  const allV=[];S.measHistory.forEach(s=>keys.forEach(k=>{if(s[k])allV.push(s[k]);}));
+  if(!allV.length)return;
+  const mn=Math.min(...allV)*.97,mx=Math.max(...allV)*1.02,rng=mx-mn||1;
+  const tx=i=>p.l+(i/Math.max(S.measHistory.length-1,1))*PW;
+  const ty=v=>p.t+PH-((v-mn)/rng*PH*.88)-PH*.06;
+  for(let i=0;i<=3;i++){const y=p.t+(PH/3)*i;cx.strokeStyle='rgba(46,40,32,.6)';cx.lineWidth=1;cx.beginPath();cx.moveTo(p.l,y);cx.lineTo(p.l+PW,y);cx.stroke();cx.fillStyle='rgba(138,126,110,.38)';cx.font='9px DM Mono,monospace';cx.textAlign='right';cx.fillText((mx-(rng/3)*i).toFixed(1),p.l-3,y+3);}
+  keys.forEach(k=>{
+    const cfg=MLINES[k];
+    const pts=S.measHistory.map((s,i)=>({x:tx(i),y:ty(s[k]||0),v:s[k]||0})).filter(p2=>p2.v>0);
+    if(pts.length<1)return;
+    [[8,.05,18],[3,.2,9],[1.2,1,4]].forEach(([lw,alpha,blur])=>{
+      cx.beginPath();pts.forEach((p2,i)=>i===0?cx.moveTo(p2.x,p2.y):cx.lineTo(p2.x,p2.y));
+      cx.strokeStyle=cfg.color;cx.lineWidth=lw;cx.globalAlpha=alpha;
+      cx.shadowColor=cfg.color;cx.shadowBlur=blur;cx.stroke();
+    });
+    cx.globalAlpha=1;cx.shadowBlur=0;
+    pts.forEach(p2=>{cx.beginPath();cx.arc(p2.x,p2.y,3,0,Math.PI*2);cx.fillStyle=cfg.color;cx.shadowColor=cfg.color;cx.shadowBlur=10;cx.fill();cx.shadowBlur=0;});
+  });
+  const step=Math.max(1,Math.ceil(S.measHistory.length/6));
+  S.measHistory.forEach((s,i)=>{if(i%step===0||i===S.measHistory.length-1){cx.fillStyle='rgba(138,126,110,.45)';cx.font='8px DM Mono,monospace';cx.textAlign='center';cx.fillText(s.date.slice(5),tx(i),H-4);}});
+}
+
+// ════════════════════════════════════════
+//  CHART INSTANCES + UPDATE
+// ════════════════════════════════════════
+let bfChart,wChart;
+function initCharts(){
+  bfChart=new GlowChart('chart-bf',{color:'#f06060',fillTop:'rgba(240,96,96,.14)',unit:'%'});
+  wChart =new GlowChart('chart-w', {color:'#7ba7f0',fillTop:'rgba(123,167,240,.12)',unit:'kg'});
+  buildMeasToggles();
+}
+function refreshCharts(){
+  const hist=[...S.bodyHistory].reverse();
+  bfChart&&bfChart.feed(hist.map(e=>({l:e.date.slice(5),v:parseFloat(e.bf)||0})));
+  wChart &&wChart.feed(hist.map(e=>({l:e.date.slice(5),v:parseFloat(e.w)||0})));
+  if(hist.length>=2){
+    const bfD=(hist[hist.length-1].bf-hist[0].bf).toFixed(1);
+    const wD=(hist[hist.length-1].w-hist[0].w).toFixed(1);
+    const bfEl=document.getElementById('bf-delta');
+    bfEl.textContent=(bfD>0?'+':'')+bfD+'%';
+    bfEl.className='chart-delta '+(bfD<0?'dn':bfD>0?'bad':'neu');
+    const wEl=document.getElementById('w-delta');
+    wEl.textContent=(wD>0?'+':'')+wD+'kg';
+    wEl.className='chart-delta '+(wD<0?'dn':wD>0?'up':'neu');
+  }
+  drawMeasChart();
+}
+
+// ════════════════════════════════════════
+//  EDITABLE FIELDS
+// ════════════════════════════════════════
+const FIELDS=[
+  ['f-name','name'],['f-phase','phase'],['f-prog','prog'],
+  ['f-kcal','kcal'],['f-prot','prot'],['f-fat','fat'],['f-carb','carb'],
+  ['f-weight','weight'],['f-bf','bf'],
+  ['m-neck','neck'],['m-chest','chest'],['m-waist','waist'],['m-hips','hips'],
+  ['m-larm','larm'],['m-rarm','rarm'],['m-lthigh','lthigh'],
+  ['m-rthigh','rthigh'],['m-lcalf','lcalf'],['m-rcalf','rcalf'],
+];
+function setupFields(){
+  FIELDS.forEach(([id,key])=>{
+    const el=document.getElementById(id);if(!el)return;
+    el.addEventListener('click',()=>{
+      el.contentEditable='true';el.focus();
+      const r=document.createRange(),sel=window.getSelection();r.selectNodeContents(el);sel.removeAllRanges();sel.addRange(r);
+    });
+    el.addEventListener('blur',()=>{
+      el.contentEditable='false';S[key]=el.textContent.trim();
+      if(key==='weight'||key==='bf')calcBody();
+      if(['kcal','prot','fat','carb'].includes(key))macroTotals();
+      save();
+    });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el.blur();}});
+  });
+}
+function renderFields(){
+  FIELDS.forEach(([id,key])=>{
+    const el=document.getElementById(id);if(!el)return;
+    if(id==='f-phase')el.innerHTML=S[key];else el.textContent=S[key];
+  });
+}
+
+// ════════════════════════════════════════
+//  BODY CALC
+// ════════════════════════════════════════
+function calcBody(){
+  const w=parseFloat(S.weight)||0,bf=parseFloat(S.bf)||0;
+  const lean=+(w*(1-bf/100)).toFixed(1),fatm=+(w-lean).toFixed(1);
+  document.getElementById('f-lean').textContent=lean;
+  document.getElementById('f-fatm').textContent=fatm;
+}
+
+// ════════════════════════════════════════
+//  MACRO BARS
+// ════════════════════════════════════════
+function macroTotals(){
+  const t={k:0,p:0,f:0,c:0};
+  S.meals.forEach(m=>{t.k+=m.k;t.p+=m.p;t.f+=m.f;t.c+=m.c;});
+  [['kcal','k','kc'],['prot','p','pr'],['fat','f','ft'],['carb','c','cb']].forEach(([key,tk,cls])=>{
+    const target=parseFloat((S[key]||'0').replace(',',''))||1;
+    const pct=Math.min(100,Math.round(t[tk]/target*100));
+    const bar=document.getElementById('b-'+key);
+    const lbl=document.getElementById('l-'+key);
+    if(bar)setTimeout(()=>bar.style.width=pct+'%',200);
+    if(lbl){lbl.textContent=key==='kcal'?`${t.k.toLocaleString()} / ${S.kcal} kcal`:`${t[tk]}g / ${S[key]}g`;if(pct>=100)lbl.textContent+=' ✓';}
+  });
+  const has=S.meals.length>0;
+  document.getElementById('meal-tots').style.display=has?'grid':'none';
+  document.getElementById('tot-k').textContent=t.k.toLocaleString();
+  document.getElementById('tot-p').textContent=t.p+'g';
+  document.getElementById('tot-c').textContent=t.c+'g';
+}
+
+// ════════════════════════════════════════
+//  MEALS
+// ════════════════════════════════════════
+function addMeal(){
+  const name=document.getElementById('m-name').value.trim();if(!name)return;
+  S.meals.push({id:Date.now(),name,
+    k:+document.getElementById('m-kcal').value||0,
+    p:+document.getElementById('m-prot').value||0,
+    c:+document.getElementById('m-carb').value||0,
+    f:+document.getElementById('m-fatg').value||0
+  });
+  ['m-name','m-kcal','m-prot','m-carb','m-fatg'].forEach(id=>document.getElementById(id).value='');
+  renderMeals();macroTotals();save();
+}
+function delMeal(id){S.meals=S.meals.filter(m=>m.id!==id);renderMeals();macroTotals();save();}
+function renderMeals(){
+  const el=document.getElementById('meal-list');
+  el.innerHTML=S.meals.length?S.meals.map(m=>`<div class="meal-row"><span class="cn">${m.name}</span><span class="ck">${m.k}</span><span class="cp">${m.p}g</span><span class="cc">${m.c}g</span><button class="delbtn" onclick="delMeal(${m.id})">✕</button></div>`).join(''):'<div class="empty">No meals logged — add your first above</div>';
+}
+
+// ════════════════════════════════════════
+//  WORKOUTS
+// ════════════════════════════════════════
+function addWo(){
+  const ex=document.getElementById('wo-ex').value.trim();if(!ex)return;
+  S.workouts.push({id:Date.now(),ex,sets:+document.getElementById('wo-sets').value||0,reps:+document.getElementById('wo-reps').value||0,kg:+document.getElementById('wo-kg').value||0});
+  ['wo-ex','wo-sets','wo-reps','wo-kg'].forEach(id=>document.getElementById(id).value='');
+  renderWo();save();
+}
+function delWo(id){S.workouts=S.workouts.filter(w=>w.id!==id);renderWo();save();}
+function renderWo(){
+  const el=document.getElementById('wo-list'),vEl=document.getElementById('wo-vol');
+  if(!S.workouts.length){el.innerHTML='<div class="empty">No exercises logged yet</div>';vEl.style.display='none';return;}
+  let vol=0;
+  el.innerHTML=S.workouts.map(w=>{vol+=w.sets*w.reps*w.kg;return`<div class="wo-row"><span class="cn">${w.ex}</span><span class="ca">${w.sets}</span><span class="ca">${w.reps}</span><span class="clm">${w.kg}kg</span><button class="delbtn" onclick="delWo(${w.id})">✕</button></div>`;}).join('');
+  vEl.style.display='flex';document.getElementById('wo-vol-v').textContent=vol.toLocaleString()+' kg';
+  document.getElementById('h-sessions').textContent=S.workouts.length;
+}
+
+// ════════════════════════════════════════
+//  SCHEDULE
+// ════════════════════════════════════════
+function addSched(){
+  const name=document.getElementById('sc-name').value.trim();if(!name)return;
+  S.schedule.push({id:Date.now(),name,day:document.getElementById('sc-day').value,type:document.getElementById('sc-type').value,done:false});
+  document.getElementById('sc-name').value='';
+  renderSched();save();
+}
+function togSched(id){const s=S.schedule.find(x=>x.id===id);if(s){s.done=!s.done;}renderSched();save();}
+function delSched(id){S.schedule=S.schedule.filter(x=>x.id!==id);renderSched();save();}
+function renderSched(){
+  const el=document.getElementById('sched-list');
+  el.innerHTML=S.schedule.length?S.schedule.map(s=>`<div class="sched-item ${s.done?'done':''}"><div class="schk" onclick="togSched(${s.id})">${s.done?'✓':''}</div><span class="sn">${s.name}</span><span class="sday">${s.day}</span><span class="stype">${s.type}</span><button class="delbtn" onclick="delSched(${s.id})">✕</button></div>`).join(''):'<div class="empty" style="padding:12px 0;">No sessions planned — build your week above</div>';
+}
+
+// ════════════════════════════════════════
+//  BODY HISTORY
+// ════════════════════════════════════════
+function addBodyEntry(){
+  const w=parseFloat(document.getElementById('bh-w').value);
+  const bf=parseFloat(document.getElementById('bh-bf').value);
+  const date=document.getElementById('bh-date').value;
+  if(!w||!bf||!date)return;
+  const lean=+(w*(1-bf/100)).toFixed(1);
+  S.bodyHistory.unshift({id:Date.now(),date,w,bf,lean});
+  if(S.bodyHistory.length>30)S.bodyHistory=S.bodyHistory.slice(0,30);
+  S.weight=w.toFixed(1);S.bf=bf.toFixed(1);
+  document.getElementById('f-weight').textContent=S.weight;
+  document.getElementById('f-bf').textContent=S.bf;
+  calcBody();['bh-w','bh-bf'].forEach(id=>document.getElementById(id).value='');
+  renderBH();refreshCharts();save();
+}
+function delBH(id){S.bodyHistory=S.bodyHistory.filter(x=>x.id!==id);renderBH();refreshCharts();save();}
+function renderBH(){
+  const el=document.getElementById('bcomp-list');
+  el.innerHTML=S.bodyHistory.length?S.bodyHistory.map(e=>`<div class="bh-row"><span class="ca">${e.date}</span><span class="cw">${e.w}kg</span><span class="cbf">${e.bf}%</span><span class="clm">${e.lean}kg</span><button class="delbtn" onclick="delBH(${e.id})">✕</button></div>`).join(''):'<div class="empty">No history yet — log entries above</div>';
+}
+
+// ════════════════════════════════════════
+//  MEASUREMENT SNAPSHOTS
+// ════════════════════════════════════════
+function snapMeasurements(){
+  S.measHistory.push({date:TODAY,neck:+S.neck,chest:+S.chest,waist:+S.waist,hips:+S.hips,larm:+S.larm,rarm:+S.rarm,lthigh:+S.lthigh,rthigh:+S.rthigh,lcalf:+S.lcalf,rcalf:+S.rcalf});
+  if(S.measHistory.length>24)S.measHistory=S.measHistory.slice(-24);
+  S.snapDate=TODAY;document.getElementById('snap-date').textContent=TODAY;
+  drawMeasChart();save();showToast('Snapshot saved','ok');
+}
+
+// ════════════════════════════════════════
+//  CAST
+// ════════════════════════════════════════
+function addCastPhoto(e){
+  const file=e.target.files[0];if(!file)return;
+  const phase=document.getElementById('cast-phase').value||'Progress';
+  const date=document.getElementById('cast-dt').value||TODAY;
+  const reader=new FileReader();
+  reader.onload=ev=>{S.castEntries.unshift({id:Date.now(),date,phase,img:ev.target.result});document.getElementById('cast-phase').value='';renderCast();save();};
+  reader.readAsDataURL(file);e.target.value='';
+}
+function addCastText(){
+  const phase=document.getElementById('cast-phase').value.trim();if(!phase)return;
+  S.castEntries.unshift({id:Date.now(),date:document.getElementById('cast-dt').value||TODAY,phase,img:null});
+  document.getElementById('cast-phase').value='';renderCast();save();
+}
+function delCast(id){S.castEntries=S.castEntries.filter(x=>x.id!==id);renderCast();save();}
+function renderCast(){
+  const el=document.getElementById('cast-entries');
+  el.innerHTML=S.castEntries.length?S.castEntries.map(e=>`<div class="cast-item"><div class="cast-thumb">${e.img?`<img src="${e.img}" alt="">`:'📸'}</div><div class="cast-info"><div class="cast-date">${e.date}</div><div class="cast-phase">${e.phase}</div></div><button class="delbtn" onclick="delCast(${e.id})">✕</button></div>`).join(''):'<div class="empty">No progress entries yet — add your first above</div>';
+}
+
+// ════════════════════════════════════════
+//  STREAKS
+// ════════════════════════════════════════
+function adj(key,d){S.streaks[key]=Math.max(0,(S.streaks[key]||0)+d);document.getElementById('s-'+key).textContent=S.streaks[key];if(key==='streak')document.getElementById('h-streak').textContent=S.streaks[key];if(key==='train')document.getElementById('h-sessions').textContent=S.streaks[key];save();}
+function renderStreaks(){Object.entries(S.streaks).forEach(([k,v])=>{const el=document.getElementById('s-'+k);if(el)el.textContent=v;});document.getElementById('h-streak').textContent=S.streaks.streak||0;}
+
+// ════════════════════════════════════════
+//  NOTION URLS
+// ════════════════════════════════════════
+function saveUrl(inp){S.urls[inp.dataset.key]=inp.value;save();}
+function openNotion(key){const u=S.urls[key];if(u&&u.startsWith('http'))window.open(u,'_blank');else showToast('Paste the Notion URL below the nav card for: '+key,'info');}
+function loadUrls(){document.querySelectorAll('.url-fi').forEach(inp=>{const k=inp.dataset.key;if(S.urls[k])inp.value=S.urls[k];});}
+
+// ════════════════════════════════════════
+//  NOTION SYNC CONFIG PERSIST
+// ════════════════════════════════════════
+function saveSyncCfg(){
+  ['sync-token','db-caliper','db-assay','db-anvil','db-schedule'].forEach(id=>{
+    const el=document.getElementById(id);if(el){const key=id.replace('db-','').replace('sync-token','token');S.sync[key]=el.value;}
+  });
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+}
+function loadSyncCfg(){
+  const el=document.getElementById('sync-token');if(el&&S.sync.token)el.value=S.sync.token;
+  ['caliper','assay','anvil','schedule'].forEach(k=>{const el=document.getElementById('db-'+k);if(el&&S.sync[k])el.value=S.sync[k];});
+}
+
+// ════════════════════════════════════════
+//  PROXY + SYNC
+// ════════════════════════════════════════
+const PROXY='http://localhost:8765';
+async function checkProxy(){
+  const log=document.getElementById('sync-log');
+  const status=document.getElementById('proxy-status');
+  log.textContent+='[Checking proxy at '+PROXY+'...]\n';
+  try{
+    const r=await fetch(PROXY+'/ping',{method:'GET'});
+    if(r.ok){
+      document.getElementById('sdot').className='sdot live';
+      document.getElementById('slabel').textContent='Notion live';
+      status.textContent='Proxy: connected ✓';
+      log.textContent+='[✓] Proxy connected. Ready to sync.\n';
+      showToast('Proxy connected','ok');
+    }
+  }catch(e){
+    status.textContent='Proxy: not running';
+    log.textContent+='[✗] Cannot reach proxy. Is notion-proxy.py running? Run: python3 notion-proxy.py\n';
+    showToast('Proxy not found — see sync panel','err');
+  }
+  log.scrollTop=log.scrollHeight;
+}
+
+async function notionPull(){
+  const log=document.getElementById('sync-log');
+  const token=S.sync.token;
+  if(!token){log.textContent+='[✗] No token set — configure in Sync panel below.\n';document.getElementById('sync-panel').classList.add('open');log.scrollTop=log.scrollHeight;return;}
+  log.textContent+='[⬇] Pulling from Notion...\n';
+  document.getElementById('sdot').className='sdot syncing';
+
+  let pulled=0;
+  // Pull Assay (body composition)
+  if(S.sync.assay){
+    try{
+      const r=await fetch(PROXY+'/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,database_id:S.sync.assay,sorts:[{property:'Date',direction:'descending'}]})});
+      const data=await r.json();
+      if(data.results){
+        const entries=data.results.map(row=>{
+          const props=row.properties;
+          return{
+            id:row.id,
+            date:props.Date?.date?.start||'',
+            w:props['Weight (kg)']?.number||0,
+            bf:props['BF% (Active)']?.formula?.number||props['BF% — Navy']?.formula?.number||0,
+            lean:props['Lean Mass (kg)']?.formula?.number||0,
+          };
+        }).filter(e=>e.date&&e.w);
+        if(entries.length){S.bodyHistory=entries;renderBH();refreshCharts();pulled++;}
+        log.textContent+='[✓] Assay: '+entries.length+' entries pulled.\n';
+      }
+    }catch(e){log.textContent+='[✗] Assay pull failed: '+e.message+'\n';}
+  }
+
+  // Pull Caliper (measurements — latest entry only for current values)
+  if(S.sync.caliper){
+    try{
+      const r=await fetch(PROXY+'/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,database_id:S.sync.caliper,sorts:[{property:'Date',direction:'descending'}],page_size:20})});
+      const data=await r.json();
+      if(data.results&&data.results.length){
+        const snap=data.results[0].properties;
+        const mmap={neck:'Neck (cm)',chest:'Chest (cm)',waist:'Waist (cm)',hips:'Hips (cm)',larm:'Left Arm (cm)',rarm:'Right Arm (cm)',lthigh:'Left Thigh (cm)',rthigh:'Right Thigh (cm)',lcalf:'Left Calf (cm)',rcalf:'Right Calf (cm)'};
+        Object.entries(mmap).forEach(([sk,nk])=>{const v=snap[nk]?.number;if(v){S[sk]=v.toString();const el=document.getElementById('m-'+sk);if(el)el.textContent=v;}});
+        // Build measurement history from all rows
+        const mhist=data.results.map(row=>{
+          const p=row.properties;
+          const s={date:p.Date?.date?.start||''};
+          Object.entries(mmap).forEach(([sk,nk])=>{s[sk]=p[nk]?.number||0;});
+          return s;
+        }).filter(s=>s.date).reverse();
+        if(mhist.length){S.measHistory=mhist;drawMeasChart();pulled++;}
+        log.textContent+='[✓] Caliper: '+data.results.length+' entries pulled.\n';
+      }
+    }catch(e){log.textContent+='[✗] Caliper pull failed: '+e.message+'\n';}
+  }
+
+  // Pull Schedule
+  if(S.sync.schedule){
+    try{
+      const r=await fetch(PROXY+'/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,database_id:S.sync.schedule,sorts:[{property:'Day',direction:'ascending'}]})});
+      const data=await r.json();
+      if(data.results){
+        const entries=data.results.map(row=>{
+          const p=row.properties;
+          return{id:row.id,name:p['Session Name']?.title?.[0]?.plain_text||'Session',day:p.Day?.select?.name||'Mon',type:p['Session Type']?.select?.name||'Upper',done:p.Completed?.checkbox||false};
+        });
+        if(entries.length){S.schedule=entries;renderSched();pulled++;}
+        log.textContent+='[✓] Schedule: '+entries.length+' sessions pulled.\n';
+      }
+    }catch(e){log.textContent+='[✗] Schedule pull failed: '+e.message+'\n';}
+  }
+
+  document.getElementById('sdot').className='sdot live';
+  document.getElementById('slabel').textContent='Notion live';
+  if(pulled>0){renderFields();save();showToast('Pulled from Notion ✓','ok');}
+  else showToast('Nothing pulled — check IDs','info');
+  log.scrollTop=log.scrollHeight;
+}
+
+async function notionPush(){
+  const log=document.getElementById('sync-log');
+  const token=S.sync.token;
+  if(!token){log.textContent+='[✗] No token set.\n';document.getElementById('sync-panel').classList.add('open');return;}
+  log.textContent+='[⬆] Pushing to Notion...\n';
+  let pushed=0;
+
+  // Push today's workout entries to Anvil
+  if(S.sync.anvil&&S.workouts.length){
+    for(const wo of S.workouts){
+      try{
+        const r=await fetch(PROXY+'/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,database_id:S.sync.anvil,properties:{'Exercise Name':{title:[{text:{content:wo.ex}}]},'Date':{date:{start:TODAY}},'Sets':{number:wo.sets},'Reps (per set)':{number:wo.reps},'Weight (kg)':{number:wo.kg}}})});
+        const data=await r.json();
+        if(data.id){pushed++;log.textContent+='[✓] Anvil: pushed "'+wo.ex+'"\n';}
+      }catch(e){log.textContent+='[✗] Anvil push failed for '+wo.ex+': '+e.message+'\n';}
+    }
+  }
+
+  if(pushed>0)showToast('Pushed to Notion ✓','ok');
+  else{log.textContent+='[—] Nothing to push. Add workout entries first.\n';showToast('Nothing to push','info');}
+  log.scrollTop=log.scrollHeight;
+}
+
+// ════════════════════════════════════════
+//  EXPORT / IMPORT
+// ════════════════════════════════════════
+function exportData(){
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='forge-floor-backup-'+TODAY+'.json';a.click();URL.revokeObjectURL(a.href);
+  showToast('Backup exported','ok');
+}
+function importData(e){
+  const file=e.target.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{try{const d=JSON.parse(ev.target.result);S=Object.assign(S,d);localStorage.setItem(KEY,JSON.stringify(S));renderAll();showToast('Imported ✓','ok');}catch(err){showToast('Import failed — invalid file','err');}};
+  r.readAsText(file);e.target.value='';
+}
+
+// ════════════════════════════════════════
+//  RENDER ALL
+// ════════════════════════════════════════
+function renderAll(){
+  renderFields();calcBody();
+  renderMeals();macroTotals();
+  renderWo();renderSched();renderBH();renderCast();renderStreaks();
+  loadUrls();loadSyncCfg();
+  if(S.snapDate)document.getElementById('snap-date').textContent=S.snapDate;
+  refreshCharts();
+}
+
+// ════════════════════════════════════════
+//  CSV IMPORT ENGINE
+// ════════════════════════════════════════
+function switchTab(t){
+  document.querySelectorAll('.csv-tab').forEach((b,i)=>b.classList.toggle('active',i===(t==='csv'?0:1)));
+  document.getElementById('pane-csv').classList.toggle('active',t==='csv');
+  document.getElementById('pane-proxy').classList.toggle('active',t==='proxy');
+}
+function dzOver(e,id){e.preventDefault();document.getElementById(id).classList.add('drag');}
+function dzOut(id){document.getElementById(id).classList.remove('drag');}
+function dzDrop(e,type){e.preventDefault();dzOut('dz-'+type);const f=e.dataTransfer.files[0];if(f)parseCSV(f,type);}
+function csvFile(e,type){const f=e.target.files[0];if(f)parseCSV(f,type);e.target.value='';}
+
+function parseCSV(file,type){
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const rows=csvRows(ev.target.result);
+      if(!rows.length){showToast('CSV appears empty','err');return;}
+      const headers=rows[0].map(h=>h.trim());
+      const data=rows.slice(1).filter(r=>r.some(c=>c.trim()));
+      if(type==='assay') importAssay(headers,data);
+      else if(type==='caliper') importCaliper(headers,data);
+    }catch(err){showToast('Could not parse CSV: '+err.message,'err');}
+  };
+  reader.readAsText(file);
+}
+
+function csvRows(text){
+  // Handle quoted fields, commas inside quotes, CRLF and LF
+  const rows=[];let row=[],field='',inQ=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i],n=text[i+1];
+    if(c==='"'&&inQ&&n==='"'){field+='"';i++;}
+    else if(c==='"'){inQ=!inQ;}
+    else if(c===','&&!inQ){row.push(field);field='';}
+    else if((c==='
+'||c==='')&&!inQ){
+      row.push(field);field='';
+      if(row.some(f=>f.trim()))rows.push(row);
+      row=[];if(c===''&&n==='
+')i++;
+    }else field+=c;
+  }
+  if(field||row.length)row.push(field),rows.push(row);
+  return rows;
+}
+
+function col(headers,data,row,names){
+  // Try multiple column name variants — Notion sometimes adds/changes headers
+  for(const name of names){
+    const idx=headers.findIndex(h=>h.toLowerCase().includes(name.toLowerCase()));
+    if(idx>=0&&row[idx]!==undefined)return row[idx].trim();
+  }
+  return '';
+}
+
+function importAssay(headers,data){
+  const res=document.getElementById('res-assay');
+  // Sort by date ascending for chart
+  const entries=data.map(row=>{
+    const date=col(headers,data,row,['Date']).slice(0,10);
+    const w=parseFloat(col(headers,data,row,['Weight (kg)','Weight']));
+    // BF% — try recorded first (plain number), then formula variants
+    const bf=parseFloat(col(headers,data,row,['BF% (Recorded)','BF% — Navy','BF% (Active)','BF%','Body Fat']));
+    const lean=parseFloat(col(headers,data,row,['Lean Mass','Lean']));
+    return{id:Date.now()+Math.random(),date,w:isNaN(w)?0:w,bf:isNaN(bf)?0:bf,lean:isNaN(lean)?0:lean};
+  }).filter(e=>e.date&&(e.w>0||e.bf>0)).sort((a,b)=>a.date.localeCompare(b.date));
+
+  if(!entries.length){res.textContent='No valid rows found. Check the Date and Weight (kg) columns exist.';res.className='csv-result show';showToast('No data in Assay CSV','err');return;}
+
+  S.bodyHistory=[...entries].reverse(); // bodyHistory is newest-first
+  if(entries.length){
+    const last=entries[entries.length-1];
+    S.weight=last.w.toFixed(1);S.bf=last.bf.toFixed(1);
+    document.getElementById('f-weight').textContent=S.weight;
+    document.getElementById('f-bf').textContent=S.bf;
+    calcBody();
+  }
+  renderBH();refreshCharts();save();
+  res.className='csv-result show';
+  res.textContent='✓ Imported '+entries.length+' Assay entries.
+Chart range: '+entries[0].date+' → '+entries[entries.length-1].date;
+  showToast('Assay imported — charts updated','ok');
+  document.getElementById('dz-assay').style.borderColor='var(--green)';
+}
+
+function importCaliper(headers,data){
+  const res=document.getElementById('res-caliper');
+  const mmap={
+    neck:['Neck (cm)','Neck'],chest:['Chest (cm)','Chest'],
+    waist:['Waist (cm)','Waist'],hips:['Hips (cm)','Hips'],
+    larm:['Left Arm (cm)','Left Arm'],rarm:['Right Arm (cm)','Right Arm'],
+    lthigh:['Left Thigh (cm)','Left Thigh'],rthigh:['Right Thigh (cm)','Right Thigh'],
+    lcalf:['Left Calf (cm)','Left Calf'],rcalf:['Right Calf (cm)','Right Calf'],
+  };
+  const entries=data.map(row=>{
+    const date=col(headers,data,row,['Date']).slice(0,10);
+    const s={date};
+    Object.entries(mmap).forEach(([k,names])=>{const v=parseFloat(col(headers,data,row,names));s[k]=isNaN(v)?0:v;});
+    return s;
+  }).filter(e=>e.date).sort((a,b)=>a.date.localeCompare(b.date));
+
+  if(!entries.length){res.textContent='No valid rows found. Check Date column exists.';res.className='csv-result show';showToast('No data in Caliper CSV','err');return;}
+
+  S.measHistory=entries;
+  // Populate current measurement fields from most recent entry
+  const last=entries[entries.length-1];
+  Object.keys(mmap).forEach(k=>{if(last[k]){S[k]=last[k].toString();const el=document.getElementById('m-'+k);if(el)el.textContent=last[k];}});
+  S.snapDate=last.date;document.getElementById('snap-date').textContent=last.date;
+  drawMeasChart();save();
+  res.className='csv-result show';
+  res.textContent='✓ Imported '+entries.length+' Caliper entries.
+Chart range: '+entries[0].date+' → '+last.date;
+  showToast('Caliper imported — measurement chart updated','ok');
+  document.getElementById('dz-caliper').style.borderColor='var(--blue)';
+}
+
+// ════════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════════
+load();setupFields();initCharts();renderAll();
+// Proxy check is manual only (desktop users) — no auto-check on mobile
+</script>
+</body>
+</html>
